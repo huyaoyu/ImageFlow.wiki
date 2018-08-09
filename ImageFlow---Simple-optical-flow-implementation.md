@@ -39,19 +39,51 @@ Inputs are fed into ImageFlow through a JSON file. The user could find a sample 
 * __distanceRange__: An integer represents a threshold distance from the camera. This value is used when the user wants ImageFlow to generate 3D point clouds for detailed inspection. The point clouds will be generated in the PLY format, which could be imported by software like the MeshLab. Point clouds are only generated if the user specifies --debug on the command line.
 * __flagDegree__: True or False. The pixel movement will be computed as moving direction and magnitude. For the direction, the user could choose use degree as the unit for the saved result and the optical flow image. Or the user could choose radian as the unit. Specify True for degree unit.
 
-## name file (File B) ##
+## Image name file (File B) ##
 
-The user needs a JSON file which holds the "names" of the images as a list. This JSON file contains only one parameter. The identifier of this parameter is specified by "__poseName__" in File A. The value of the parameter must be a list of strings. These strings are the actuall names for the input images. A sample File B could be find in the sample folder.
+The user needs a JSON file which holds the "names" of the images as a list. This JSON file contains only one parameter. The identifier of this parameter is specified by "__poseName__" in File A. The value of the parameter must be a list of strings. These strings are the actual names for the input images. A sample File B could be found in the sample folder.
+
+## Camera pose file (File C) ##
+
+The camera pose file is a NumPy binary file that contains each camera pose for the input images. The user will get a NumPy 2D array after loading this file by numpy.load(). In this array, every row represents a pose entry. A pose entry consists of two components, the 3D position vector of the camera and the orientation of the camera. An entry has 7 columns, the first three is the position vector, the remaining 4 columns represent a quaternion which in turn represents a rotation. The last element of the quaternion is the scale factor.
+
+The user is responsible for keeping the correspondence between the rows in the NumPy array and the list defined in File B. To be more specific, the order of the names listed in File B must be the same with the row order in File C.
 
 ## Folders ##
 
-All the forlders specified in File A except "__dataDir__" are relative paths. They are relative to "__dataDir__".
+All the folders specified in File A except "__dataDir__" are relative paths. They are relative to "__dataDir__".
 
 ## Command line arguments ##
 
-The user could invoke ImageFlow.py and specify some command line arguments at the mean time. There are three command lien arguments.
+The user could invoke ImageFlow.py and specify some command line arguments in the meantime. There are three command line arguments.
 
 * __--input \<input_filename\>__: The filename of File A, with its full path or relative path. If this argument is not specified in the command line, a default input file with a filename of "IFInput.json" will be used.
 * __--mf \<magnitude_factor\>__: The magnification factor at runtime the user specified to overwrite "__imageMagnitudeFactor__" in File A.
 * __--debug__: Use this argument to make ImageFlow to output all debugging data into "__outDir__" with the 3D point clouds included.
 
+##  Outputs ##
+
+There are some text outputs on the terminal. These outputs are mainly for user reference. __PLEASE NOTE__: The _t0_ vector and the _R0_ matrix, as well as _t1_ and _R1_ are __NOT__ the values originally found in File C. These output values are the converted translation vector and rotation matrix for coordinate transformation from the world coordinate system to the camera reference frame. For example, let's define a point in the world coordinate system as {__xw__},  and its coordinate with respect to the camera frame, {__xc__}. Then we have {__xc__} = [__R__] {__xw__} + {__t__}.
+
+The other output text on the terminal is for progress tracking and final summary.
+
+After a normal operation of ImageFlow without the --debug command line argument, some result files are written to the file system. Optical flow is calculated between two images taking the first image as the reference. The pixel movement is described by its moving angle and moving distance (measured in pixel). All of the above data are written into different files in folder \<dataDir\> \ \<outDir\> \ ImageFlow:
+
+* __a.dat__: The moving angle for an individual pixel. Using degree or radian as the unit specified by File A.
+* __d.dat__: The moving magnitude for an individual pixel.
+* __u.dat__: The x-axis pixel location of a pixel in the first image observed in the second image.
+* __v.dat__: The y-axis (downwards) pixel location of a pixel in the first image observed in the second image.
+* __du.dat__: The x-axis change from the first image with respect to __u.dat__.
+* __dv.dat__: The y-axis change from the first image with respect to __v.dat__.
+* __ad.npy__: Combines the data in __a.dat__ and __d.dat__ into a 2-channel matrix.
+* __dudy.dat__: Combines the data in __du.dat__ and __dv.dat__ into a 2-channel matrix.
+* __bgr.jpg__: A color image as the optical flow image.
+
+The warped images are written back to \<dataDir\> \ \<imageDir\> for easy comparision with the original input images.
+
+Some 3D point clouds will be written if --debug command line argument is specified. These point clouds are used for debugging purpose, however, the user a welcome to use them anyway. These files are defined as follows:
+
+* __XInCam_0.ply__: What's the objective looks like in the reference frame of camera 0 (the first camera).
+* __XInCam_1.ply__: What's the objective looks like in the reference frame of camera 1 (the second camera).
+* __XInWorld_0.ply__: What's the objective looks like in the world frame from the perspective of camera 0 (the first camera).
+* __XInWorld_1.ply__: What's the same objective looks like in the world frame from the perspective of camera 1 (the second camera).
