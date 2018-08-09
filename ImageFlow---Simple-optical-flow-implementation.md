@@ -87,3 +87,5 @@ Some 3D point clouds will be written if --debug command line argument is specifi
 * __XInCam_1.ply__: What's the objective looks like in the reference frame of camera 1 (the second camera).
 * __XInWorld_0.ply__: What's the objective looks like in the world frame from the perspective of camera 0 (the first camera).
 * __XInWorld_1.ply__: What's the same objective looks like in the world frame from the perspective of camera 1 (the second camera).
+
+For all the point clouds, the vertex color is defined by the distance from the camera center, the red the further, the blue the nearer. "__distanceRange__" in File A is a threshold (measured in meter) that any point beyond this distance will be omitted in the PLY file.
